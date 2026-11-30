@@ -386,9 +386,13 @@ export function AdminDashboardPage() {
             products={products}
             onRefresh={loadAllData}
           />
-        ) : (
-          <AdminOrdersTab orders={orders} onRefresh={loadAllData} />
-        )}
+        ) : activeTab === 'orders' ? (
+          <AdminOrdersTab
+            orders={orders}
+            products={products}
+            onRefresh={loadAllData}
+          />
+        ) : null}
       </main>
     </div>
   );

@@ -15,6 +15,7 @@ const sampleProduct: Product = {
   price: 15000,
   stock: 2,
   image_url: null,
+  gallery_images: [],
   is_active: true,
   is_featured: true,
   created_at: '2026-11-25T00:00:00Z',

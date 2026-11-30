@@ -24,6 +24,7 @@ export interface Product {
   price: number;
   stock: number;
   image_url: string | null;
+  gallery_images: string[];
   is_active: boolean;
   is_featured: boolean;
   created_at: string;
@@ -111,8 +112,19 @@ export interface ProductFormValues {
   price: number;
   stock: number;
   image_url: string | null;
+  gallery_images: string[];
   is_active: boolean;
   is_featured: boolean;
+}
+
+export interface AdminUpdateOrderInput {
+  order_id: string;
+  customer_name: string;
+  customer_whatsapp: string;
+  customer_address: string;
+  notes: string;
+  status: OrderStatus;
+  items: CreateOrderItemInput[];
 }
 
 export interface CategoryFormValues {

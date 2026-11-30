@@ -1,4 +1,4 @@
-import { Plus, ShoppingBag, Sparkles } from 'lucide-react';
+import { Images, Plus, ShoppingBag, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
@@ -17,6 +17,9 @@ export function ProductCard({ product }: ProductCardProps) {
   const { showToast } = useToast();
   const inCartQty = getItemQuantity(product.id);
   const isOutOfStock = product.stock <= 0;
+  const primaryImage =
+    product.image_url || product.gallery_images?.[0] || FALLBACK_IMAGE;
+  const photoCount = product.gallery_images?.length ?? (product.image_url ? 1 : 0);
 
   function handleAddToCart() {
     const result = addItem(product, 1);
@@ -34,7 +37,7 @@ export function ProductCard({ product }: ProductCardProps) {
         className="relative block aspect-[4/3] bg-[#F8EFE4] overflow-hidden"
       >
         <img
-          src={product.image_url || FALLBACK_IMAGE}
+          src={primaryImage}
           alt={product.name}
           loading="lazy"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -42,6 +45,13 @@ export function ProductCard({ product }: ProductCardProps) {
             e.currentTarget.src = FALLBACK_IMAGE;
           }}
         />
+
+        {photoCount > 1 && (
+          <div className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/60 text-white backdrop-blur-xs">
+            <Images className="w-3 h-3" />
+            {photoCount}
+          </div>
+        )}
 
         <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
           {product.is_featured && !isOutOfStock && (

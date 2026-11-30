@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Minus,
   Plus,
   ShoppingBag,
@@ -30,6 +32,7 @@ export function ProductDetailPage() {
 
   const [product, setProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +52,7 @@ export function ProductDetailPage() {
         const found = await fetchProductBySlugOrId(slug!);
         if (cancelled) return;
         setProduct(found);
+        setSelectedImageIndex(0);
         setQuantity(1);
 
         if (found) {
@@ -121,6 +125,18 @@ export function ProductDetailPage() {
   const remainingAddable = Math.max(0, product.stock - inCartQty);
   const isOutOfStock = product.stock <= 0;
 
+  const gallery = (() => {
+    const list = [...(product.gallery_images ?? [])].filter(Boolean);
+    if (product.image_url) {
+      const filtered = list.filter((u) => u !== product.image_url);
+      return [product.image_url, ...filtered];
+    }
+    return list.length > 0 ? list : [FALLBACK_IMAGE];
+  })();
+
+  const safeIndex = Math.min(selectedImageIndex, gallery.length - 1);
+  const activeImage = gallery[safeIndex] || FALLBACK_IMAGE;
+
   function handleAddToCart(redirectToCart = false) {
     if (!product) return;
     const result = addItem(product, quantity);
@@ -148,20 +164,80 @@ export function ProductDetailPage() {
       </Link>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-7 sm:gap-10 items-start bg-white rounded-3xl border border-[#EFE2D3] p-4 sm:p-6 shadow-xs">
-        <div className="relative aspect-square rounded-2xl overflow-hidden bg-[#F8EFE4]">
-          <img
-            src={product.image_url || FALLBACK_IMAGE}
-            alt={product.name}
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              e.currentTarget.src = FALLBACK_IMAGE;
-            }}
-          />
-          {product.is_featured && (
-            <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-[#2C1810] shadow-xs">
-              <Sparkles className="w-3.5 h-3.5" />
-              Favorit Pelanggan
-            </span>
+        <div className="space-y-3">
+          <div className="relative aspect-square rounded-2xl overflow-hidden bg-[#F8EFE4]">
+            <img
+              src={activeImage}
+              alt={`${product.name} - foto ${safeIndex + 1}`}
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                e.currentTarget.src = FALLBACK_IMAGE;
+              }}
+            />
+            {product.is_featured && (
+              <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-[#2C1810] shadow-xs">
+                <Sparkles className="w-3.5 h-3.5" />
+                Favorit Pelanggan
+              </span>
+            )}
+            {gallery.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedImageIndex(
+                      (safeIndex - 1 + gallery.length) % gallery.length
+                    )
+                  }
+                  aria-label="Foto sebelumnya"
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#2C1810] flex items-center justify-center shadow-sm cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedImageIndex((safeIndex + 1) % gallery.length)
+                  }
+                  aria-label="Foto berikutnya"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-[#2C1810] flex items-center justify-center shadow-sm cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {gallery.length > 1 && (
+            <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
+              {gallery.map((url, idx) => (
+                <button
+                  key={`${url}-${idx}`}
+                  type="button"
+                  onClick={() => setSelectedImageIndex(idx)}
+                  aria-label={`Lihat foto ${idx + 1}`}
+                  className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer transition-all ${
+                    idx === safeIndex
+                      ? 'border-[#D95D24] ring-2 ring-[#D95D24]/25'
+                      : 'border-[#EFE2D3] opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={url}
+                    alt={`${product.name} thumbnail ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_IMAGE;
+                    }}
+                  />
+                  {idx === 0 && (
+                    <span className="absolute bottom-0 inset-x-0 bg-[#2C1810]/80 text-white text-[9px] font-bold text-center py-0.5">
+                      Utama
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 

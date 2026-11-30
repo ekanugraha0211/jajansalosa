@@ -69,6 +69,53 @@ export async function deleteCategory(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+function normalizeProduct(raw: Product): Product {
+  const gallery = Array.isArray(raw.gallery_images)
+    ? raw.gallery_images.filter((url): url is string => Boolean(url && url.trim()))
+    : [];
+
+  const mergedGallery =
+    raw.image_url && !gallery.includes(raw.image_url)
+      ? [raw.image_url, ...gallery]
+      : gallery;
+
+  const primaryImage = raw.image_url || mergedGallery[0] || null;
+
+  return {
+    ...raw,
+    image_url: primaryImage,
+    gallery_images: mergedGallery,
+  };
+}
+
+function buildGalleryPayload(values: ProductFormValues): {
+  image_url: string | null;
+  gallery_images: string[];
+} {
+  const uniqueGallery = Array.from(
+    new Set(
+      (values.gallery_images ?? [])
+        .map((url) => url.trim())
+        .filter(Boolean)
+    )
+  );
+
+  const primary =
+    values.image_url && values.image_url.trim()
+      ? values.image_url.trim()
+      : uniqueGallery[0] ?? null;
+
+  const finalGallery =
+    primary && !uniqueGallery.includes(primary)
+      ? [primary, ...uniqueGallery]
+      : uniqueGallery;
+
+  return {
+    image_url: primary,
+    gallery_images: finalGallery,
+  };
+}
+
 export async function fetchProducts(options?: {
   includeInactive?: boolean;
 }): Promise<Product[]> {
@@ -85,7 +132,7 @@ export async function fetchProducts(options?: {
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data ?? []) as Product[];
+  return ((data ?? []) as Product[]).map(normalizeProduct);
 }
 
 export async function fetchProductBySlugOrId(
@@ -102,11 +149,13 @@ export async function fetchProductBySlugOrId(
     .maybeSingle();
 
   if (error) throw new Error(error.message);
-  return (data as Product | null) ?? null;
+  return data ? normalizeProduct(data as Product) : null;
 }
 
 export async function createProduct(values: ProductFormValues): Promise<Product> {
   const client = requireSupabase();
+  const media = buildGalleryPayload(values);
+
   const { data, error } = await client
     .from('products')
     .insert({
@@ -116,15 +165,23 @@ export async function createProduct(values: ProductFormValues): Promise<Product>
       description: values.description.trim(),
       price: Math.max(0, Math.round(Number(values.price))),
       stock: Math.max(0, Math.round(Number(values.stock))),
-      image_url: values.image_url,
+      image_url: media.image_url,
+      gallery_images: media.gallery_images,
       is_active: values.is_active,
       is_featured: values.is_featured,
     })
     .select('*, categories(id, name, slug)')
     .single();
 
-  if (error) throw new Error(error.message);
-  return data as Product;
+  if (error) {
+    if (error.message.toLowerCase().includes('gallery_images')) {
+      throw new Error(
+        'Kolom gallery_images belum ada. Jalankan skrip supabase/migrations/006_gallery_and_order_admin.sql di Supabase SQL Editor.'
+      );
+    }
+    throw new Error(error.message);
+  }
+  return normalizeProduct(data as Product);
 }
 
 export async function updateProduct(
@@ -132,6 +189,8 @@ export async function updateProduct(
   values: ProductFormValues
 ): Promise<Product> {
   const client = requireSupabase();
+  const media = buildGalleryPayload(values);
+
   const { data, error } = await client
     .from('products')
     .update({
@@ -141,7 +200,8 @@ export async function updateProduct(
       description: values.description.trim(),
       price: Math.max(0, Math.round(Number(values.price))),
       stock: Math.max(0, Math.round(Number(values.stock))),
-      image_url: values.image_url,
+      image_url: media.image_url,
+      gallery_images: media.gallery_images,
       is_active: values.is_active,
       is_featured: values.is_featured,
     })
@@ -149,8 +209,15 @@ export async function updateProduct(
     .select('*, categories(id, name, slug)')
     .single();
 
-  if (error) throw new Error(error.message);
-  return data as Product;
+  if (error) {
+    if (error.message.toLowerCase().includes('gallery_images')) {
+      throw new Error(
+        'Kolom gallery_images belum ada. Jalankan skrip supabase/migrations/006_gallery_and_order_admin.sql di Supabase SQL Editor.'
+      );
+    }
+    throw new Error(error.message);
+  }
+  return normalizeProduct(data as Product);
 }
 
 export async function toggleProductActive(
@@ -166,7 +233,7 @@ export async function toggleProductActive(
     .single();
 
   if (error) throw new Error(error.message);
-  return data as Product;
+  return normalizeProduct(data as Product);
 }
 
 export async function deleteProduct(id: string): Promise<void> {

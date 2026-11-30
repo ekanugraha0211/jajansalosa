@@ -1,5 +1,6 @@
 import { requireSupabase } from '../lib/supabase';
 import type {
+  AdminUpdateOrderInput,
   CreateOrderInput,
   CreateOrderResponse,
   Order,
@@ -60,4 +61,37 @@ export async function updateOrderStatus(
 
   if (error) throw new Error(error.message);
   return data as Order;
+}
+
+export async function adminUpdateOrder(
+  input: AdminUpdateOrderInput
+): Promise<Order> {
+  const client = requireSupabase();
+
+  const { data, error } = await client.rpc('admin_update_order', {
+    p_order_id: input.order_id,
+    p_customer_name: input.customer_name,
+    p_customer_whatsapp: input.customer_whatsapp,
+    p_customer_address: input.customer_address,
+    p_notes: input.notes,
+    p_status: input.status,
+    p_items: input.items,
+  });
+
+  if (error) {
+    if (error.message.toLowerCase().includes('admin_update_order')) {
+      throw new Error(
+        'Fungsi admin_update_order belum tersedia. Jalankan skrip supabase/migrations/006_gallery_and_order_admin.sql di Supabase SQL Editor.'
+      );
+    }
+    throw new Error(error.message || 'Gagal memperbarui pesanan.');
+  }
+
+  return data as Order;
+}
+
+export async function deleteOrder(orderId: string): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.from('orders').delete().eq('id', orderId);
+  if (error) throw new Error(error.message);
 }
